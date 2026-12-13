@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>轻译</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="popup.css">
+  <script src="ui.js" defer></script>
+  <script src="popup.js" type="module"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><img src="icons/mark.svg" alt="">轻译</div>
+    <button class="icon-button" id="settings" aria-label="翻译设置" title="翻译设置" data-icon="settings"></button>
+  </header>
+  <main>
+    <section class="paper translate">
+      <div class="directions flex">
+        <span data-icon="language"></span>自动检测
+        <span class="arrow" data-icon="arrow"></span>
+        <label class="select compact"><select id="target" aria-label="目标语言"></select></label>
+      </div>
+      <textarea rows="3" id="original" aria-label="原文" dir="auto" placeholder="输入或粘贴文字…" maxlength="5000"></textarea>
+      <div class="bar actions">
+        <span id="shortcut">Ctrl + Enter</span>
+        <button class="primary" id="translate">翻译<span data-icon="arrow"></span></button>
+      </div>
+      <div class="output" hidden>
+        <div class="bar"><span id="resultLabel"></span><button id="copy" class="icon-button" data-icon="copy" title="复制译文" aria-label="复制译文"></button></div>
+        <output id="result" dir="auto" aria-live="polite"></output>
+      </div>
+    </section>
+    <section class="paper preferences">
+      <label class="bar row" for="enabled">
+        <span class="flex"><span data-icon="cursor"></span>划词翻译</span>
+        <input class="switch" id="enabled" type="checkbox" role="switch">
+      </label>
+      <div class="bar row">
+        <span class="flex"><span data-icon="bolt"></span>触发方式</span>
+        <div class="segment">
+          <label><input type="radio" name="mode" value="button">点击图标</label>
+          <label><input type="radio" name="mode" value="auto">自动翻译</label>
+        </div>
+      </div>
+      <div class="bar row">
+        <span class="flex"><span data-icon="server"></span>翻译源</span>
+        <label class="select compact"><select id="source" aria-label="翻译源"></select></label>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a class="usage-link" href="usage.html" target="_blank" rel="noopener"><span data-icon="chart"></span>用量统计</a>
+    <button class="text" id="manage">管理翻译源与大模型<span data-icon="diagonal"></span></button>
+  </footer>
+</body>
+</html>

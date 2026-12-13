@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>轻译 · 翻译设置</title>
+  <link rel="icon" href="icons/mark.svg">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="options.css">
+  <script src="ui.js" defer></script>
+  <script src="options.js" type="module"></script>
+</head>
+<body>
+  <header>
+    <div class="container bar">
+      <div class="brand"><img src="icons/mark.svg" alt="">轻译<span id="version"></span></div>
+      <div class="flex nav">
+        <a class="usage-link" href="usage.html" target="_blank" rel="noopener"><span data-icon="chart"></span>用量统计</a>
+        <label class="flex toggle">启用划词翻译<input id="enabled" type="checkbox" role="switch" class="switch"></label>
+      </div>
+    </div>
+  </header>
+  <main class="container">
+    <div class="bar title">
+      <h1>翻译设置</h1>
+      <div class="flex save-area">
+        <span id="feedback" role="status"></span>
+        <button id="save" class="primary"><span data-icon="check"></span>保存设置</button>
+      </div>
+    </div>
+    <div class="layout">
+      <div class="column">
+        <section class="paper">
+          <h2><span data-icon="sliders"></span>划词偏好</h2>
+          <div class="bar">
+            <span class="label">触发方式</span>
+            <div class="segment">
+              <label><input type="radio" name="mode" value="button"><span data-icon="cursor"></span>点击图标</label>
+              <label><input type="radio" name="mode" value="auto"><span data-icon="bolt"></span>自动翻译</label>
+            </div>
+          </div>
+          <p class="hint" id="modeHint"></p>
+          <div class="divider"></div>
+          <div class="bar">
+            <label class="label" for="target">目标语言</label>
+            <label class="select target"><select id="target"></select></label>
+          </div>
+          <p class="hint" id="targetHint"></p>
+        </section>
+        <section class="paper">
+          <h2><span data-icon="server"></span>翻译源</h2>
+          <label class="select source"><select id="source" aria-label="翻译源"></select></label>
+          <p class="hint" id="sourceHint"></p>
+          <div id="config" hidden>
+            <label class="field" id="baseField">接口地址
+              <input type="url" id="base" placeholder="https://example.com/v1" spellcheck="false" autocomplete="off">
+              <small>填写基础地址或以 /chat/completions 结尾的完整地址。</small>
+            </label>
+            <label class="field">模型名称
+              <input id="model" placeholder="输入服务商提供的模型 ID" autocomplete="off" spellcheck="false" maxlength="200">
+            </label>
+            <div class="field" id="keyField">
+              <label for="key">API 密钥<span id="optional">（选填）</span></label>
+              <div class="password">
+                <input id="key" type="password" placeholder="输入 API Key" autocomplete="off" spellcheck="false">
+                <button class="icon-button" id="reveal" data-icon="eye" aria-label="显示密钥"></button>
+              </div>
+            </div>
+            <div class="rates">
+              <div class="bar">
+                <span class="label">Token 单价</span>
+                <label class="flex">自定义<input type="checkbox" role="switch" class="switch" id="useRate"></label>
+              </div>
+              <p class="hint" id="rateHint"></p>
+              <div id="rateFields" hidden>
+                <div class="bar">
+                  <span>每百万 Token</span>
+                  <label class="select"><select id="currency" aria-label="计费币种">
+                    <option value="CNY">人民币 ¥</option><option value="USD">美元 $</option>
+                  </select></label>
+                </div>
+                <div class="prices">
+                  <label>输入<input type="number" min="0" step="any" id="inputRate" placeholder="必填"></label>
+                  <label>缓存输入<input type="number" min="0" step="any" id="cachedRate" placeholder="同输入"></label>
+                  <label>输出<input type="number" min="0" step="any" id="outputRate" placeholder="必填"></label>
+                </div>
+              </div>
+            </div>
+            <button class="text" id="remove" hidden>清除已保存的配置</button>
+          </div>
+          <p id="saveError" class="error" role="alert" hidden></p>
+        </section>
+      </div>
+      <div class="column">
+        <section class="paper preview">
+          <img src="landscape.svg" alt="" class="landscape">
+          <div class="test">
+            <div class="bar">
+              <h2>翻译测试</h2>
+              <span id="testSource"></span>
+            </div>
+            <textarea rows="3" id="original" aria-label="测试原文" maxlength="5000" placeholder="输入一段文字…" dir="auto">Beyond the mountains, a quiet river flows.</textarea>
+            <button class="primary" id="translate">测试翻译<span data-icon="arrow"></span></button>
+            <div class="output" hidden>
+              <div class="bar"><span id="resultLabel"></span><button id="copy" class="icon-button" data-icon="copy" title="复制译文" aria-label="复制译文"></button></div>
+              <output id="result" dir="auto" aria-live="polite"></output>
+            </div>
+            <p class="hint">测试使用当前填写的配置，无需先保存。</p>
+          </div>
+        </section>
+        <section class="privacy">
+          <h3><span data-icon="shield"></span>数据与隐私</h3>
+          <p class="hint" id="privacy"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

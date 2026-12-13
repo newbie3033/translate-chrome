@@ -1,0 +1,10 @@
+{
+  "name": "qingyi-chrome",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/providers.test.mjs && node tests/vault.test.mjs && node tests/usage.test.mjs",
+    "test:browser": "node tests/browser.mjs"
+  }
+}

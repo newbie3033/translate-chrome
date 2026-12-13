@@ -1,0 +1,35 @@
+body { width: 364px; padding: 0 15px; background: linear-gradient(#ebf7f1, var(--canvas) 42%) }
+header { height: 66px; padding: 0 4px }
+.brand { font-size: 19px; gap: 9px }
+.brand img { width: 31px; height: 31px }
+#settings { color: #3b6259 }
+#settings:hover { background: #d6ebe4 }
+#settings svg { width: 20px; height: 20px }
+.paper { border-radius: 14px; padding: 14px 16px }
+.directions { color: #54706a; font-size: 13px; gap: 7px; font-weight: 500 }
+.directions > span:first-child { color: var(--teal) }
+.arrow { margin: 0 4px; color: #91a29d }
+.arrow svg { width: 15px }
+.compact { color: var(--teal); max-width: 185px }
+.compact::after { right: 6px; width: 5px; height: 5px }
+.compact select { font-size: 13px; border: none; padding: 4px 20px 4px 6px; background: transparent; text-align: right; field-sizing: content; max-width: 180px }
+.compact select:hover { background: var(--mint) }
+.compact option,.compact optgroup { color: var(--ink); background: white }
+textarea#original { border: none; outline: none; padding: 0; margin: 12px 0; font-size: 15px; line-height: 1.55 }
+.translate:has(textarea:focus-visible) { border-color: #94c5b7 }
+#shortcut { color: #889b95; font-size: 12px }
+.actions .primary { height: 33px; border-radius: 9px; padding: 0 14px; font-size: 13px }
+.primary svg { width: 16px }
+.preferences { margin-top: 12px; padding: 3px 16px }
+.row { height: 51px; font-size: 13px; font-weight: 500 }
+.row + .row { border-top: 1px solid #edf1ef }
+.row > .flex { gap: 9px }
+.row svg { width: 17px; color: var(--secondary) }
+label.row { cursor: pointer }
+.segment label { font-size: 12px; padding: 4px 10px }
+.output { margin-top: 13px; padding-top: 8px }
+output { max-height: 75px; font-size: 15px }
+footer { height: 47px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; font-size: 12px }
+footer a svg { width: 15px }
+footer button { font-size: 12px; gap: 4px }
+.translate:has(.output:not([hidden])) textarea { height: 47px }

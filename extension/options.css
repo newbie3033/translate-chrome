@@ -1,0 +1,65 @@
+.container { width: min(940px, 92%); margin: 0 auto }
+header { background: white; border-bottom: 1px solid var(--line) }
+header .bar { height: 74px }
+#version { color: var(--secondary); font-size: 12px; font-weight: 400; letter-spacing: 0; margin: 5px 0 0 2px }
+.toggle { cursor: pointer; gap: 13px; font-weight: 500 }
+main { padding: 38px 0 66px }
+.title { position: sticky; top: 0; z-index: 1; background: var(--canvas); padding-block: 12px; margin: -12px 0 12px }
+h1 { font-size: 28px; line-height: 1.3; font-weight: 680; letter-spacing: .5px }
+h2 { margin-bottom: 23px; font-size: 17px; line-height: 1.45; font-weight: 650 }
+h2 svg { color: var(--teal); width: 20px; height: 20px }
+#feedback { color: var(--teal); font-size: 13px; margin-right: 6px }
+.layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px; align-items: start }
+.column { display: grid; gap: 20px; min-width: 0 }
+.paper { padding: 25px 28px }
+.hint,small { display: block; font-size: 13px; line-height: 1.75; color: var(--secondary); margin-top: 11px }
+.divider { height: 1px; background: #e9eeeb; margin: 20px 0 }
+.label,.field { font-size: 14px; font-weight: 550 }
+.target { width: 216px }
+.target select { padding-top: 8px; padding-bottom: 8px }
+.segment label { min-width: 104px }
+.field { display: block; margin-top: 19px }
+.field input { margin-top: 8px; font-weight: 400 }
+.field small { font-weight: 400; margin-top: 5px; font-size: 12px }
+#optional { color: var(--secondary); font-weight: 400; font-size: 13px }
+.password { position: relative }
+.password input#key { padding-right: 44px }
+.password button { position: absolute; top: calc(50% - 15px); right: 7px }
+#remove { font-size: 13px; margin-top: 16px; color: #a2513a }
+#saveError { margin-top: 16px }
+.preview { padding: 0; overflow: hidden }
+.landscape { display: block; width: 100% }
+.test { padding: 21px 24px }
+.test h2 { margin-bottom: 0 }
+#testSource { font-size: 12px; background: var(--mint); color: var(--teal); padding: 4px 10px; border-radius: 7px; font-weight: 500 }
+.test textarea { font-size: 15px; margin: 18px 0 15px; resize: vertical; min-height: 74px; max-height: 250px }
+#translate { width: 100% }
+.test .hint { font-size: 12px; text-align: center; margin-top: 13px }
+.privacy { padding: 3px 10px; color: #425e57 }
+h3 { font-size: 14px; gap: 7px; font-weight: 600 }
+.privacy .hint { margin-top: 6px }
+@media (max-width:760px) {
+  .layout { grid-template-columns: 1fr }
+  .container { max-width: 540px }
+  main { padding-top: 25px }
+  .paper:not(.preview) { padding: 20px }
+  .segment label { min-width: 0; padding: 7px 10px }
+  .target { width: 171px }
+  h1 { font-size: 23px }
+  .save-area { gap: 3px }
+  #feedback { font-size: 12px }
+}
+.nav { gap: 24px }
+.nav .toggle { padding-left: 24px; border-left: 1px solid var(--line) }
+.rates { margin-top: 22px; padding-top: 19px; border-top: 1px solid var(--line) }
+.rates .flex, #rateFields { font-size: 13px; color: #425e57 }
+#rateFields { background: var(--canvas); padding: 14px; margin-top: 12px; border-radius: 12px }
+#rateFields select { padding-block: 6px }
+.prices { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 10px }
+.prices input[type=number] { padding: 8px 10px; margin-top: 5px }
+@media (max-width: 480px) {
+  .nav { gap: 12px; font-size: 12px }
+  .nav .toggle { padding-left: 12px; gap: 6px }
+  #version { display: none }
+  .prices { grid-template-columns: 1fr }
+}

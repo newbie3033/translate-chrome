@@ -1,0 +1,67 @@
+:root {
+  --ink: #192f2b;
+  --secondary: #667b76;
+  --teal: #087969;
+  --mint: #eaf7f2;
+  --line: #dfe8e4;
+  --canvas: #f5f8f7;
+  color: var(--ink);
+  background: var(--canvas);
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { font: inherit }
+body,h1,h2,h3,p { margin: 0 }
+button,input,textarea,select { font: inherit; color: inherit; margin: 0 }
+button,select,input[type=checkbox],label:has(input[type=radio]) { cursor: pointer }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: none; background: none; padding: 0; transition: .15s }
+button:disabled { opacity: .55; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .segment label:has(:focus-visible) {
+  outline: 3px solid #11857229; outline-offset: 1px; border-color: #37a18f;
+}
+svg { vertical-align: middle; display: block; flex: none }
+.bar, .flex, .brand, h2, h3 { display: flex; align-items: center; gap: 10px }
+.bar { justify-content: space-between }
+.brand { font-size: 20px; line-height: 1; letter-spacing: 1px; font-weight: 700; color: #133f38; user-select: none }
+.brand img { width: 34px; height: 34px }
+.primary { background: var(--teal); color: white; font-weight: 550; height: 40px; padding: 0 19px; border-radius: 10px; box-shadow: 0 1px 2px #13433415 }
+.primary:hover:enabled { background: #046859 }
+.primary:active:enabled { transform: translateY(1px) }
+.icon-button { width: 30px; height: 30px; border-radius: 8px; color: var(--secondary) }
+.icon-button:hover { background: var(--mint); color: var(--teal) }
+.text { color: var(--teal) }
+.text:hover { color: #034f43; text-decoration: underline; text-underline-offset: 3px }
+.text svg { width: 15px }
+.paper { background: white; border: 1px solid var(--line); border-radius: 17px; box-shadow: 0 3px 8px #103e3204, 0 1px 3px #193b3403 }
+input:not([type=checkbox],[type=radio]),select,textarea {
+  display: block; width: 100%; border: 1px solid #d6e1dc; background: white; border-radius: 9px; padding: 10px 13px;
+}
+::placeholder { color: #8a9b96 }
+textarea { resize: none; line-height: 1.6 }
+.select { display: block; position: relative }
+.select::after {
+  content: ""; position: absolute; right: 16px; top: calc(50% - 5px);
+  width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); pointer-events: none;
+}
+select { appearance: none; padding-right: 34px; font-weight: 500; text-overflow: ellipsis }
+select:hover { border-color: #93bbaf }
+.switch {
+  appearance: none; display: block; background: #b9c9c4; border-radius: 16px; padding: 3px; width: 38px; height: 22px; transition: .2s;
+}
+.switch::before { content: ""; display: block; width: 16px; height: 16px; border-radius: 100%; background: white; box-shadow: 0 1px 3px #15473b30; transition: .2s }
+.switch:checked { background: #0b8b75 }
+.switch:checked::before { transform: translateX(16px) }
+.segment { display: flex; background: #f0f4f2; border-radius: 10px; padding: 3px; gap: 2px }
+.segment label { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 13px; border-radius: 7px; font-size: 13px; color: var(--secondary); font-weight: 500 }
+.segment input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+.segment label:has(:checked) { background: white; color: var(--teal); box-shadow: 0 1px 5px #103b3121 }
+.segment label:hover { color: var(--teal) }
+.segment svg { width: 16px; height: 16px }
+.output { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 10px }
+.output .bar { color: var(--teal); font-size: 12px; font-weight: 550 }
+output { display: block; margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.65; max-height: 200px; overflow: auto }
+.error { font-size: 13px; color: #b34d2a; line-height: 1.7 }
+.usage-link { display: inline-flex; align-items: center; gap: 6px; color: var(--teal); text-decoration: none; font-weight: 500 }
+.usage-link:hover { text-decoration: underline; text-underline-offset: 3px }
+.meter:not(:empty) { color: var(--secondary); font-size: 12px; margin-top: 6px; font-variant-numeric: tabular-nums }

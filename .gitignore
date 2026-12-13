@@ -1,0 +1,28 @@
+# Node.js 依赖、缓存和测试产物
+node_modules/
+.cache/
+coverage/
+test-results/
+*.log
+/qingyi-*.png
+
+# 扩展打包产物和签名私钥
+/dist/
+/build/
+/qingyi-chrome-v*.zip
+*.crx
+*.pem
+*.key
+
+# 本地环境变量
+.env
+.env.*
+!.env.example
+
+# 编辑器和系统文件
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db

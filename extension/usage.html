@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>轻译 · API 用量统计</title>
+  <link rel="icon" href="icons/mark.svg">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="usage.css">
+  <script src="ui.js" defer></script>
+  <script src="dashboard.js" type="module"></script>
+</head>
+<body>
+  <header>
+    <div class="container bar">
+      <div class="brand"><img src="icons/mark.svg" alt="">轻译</div>
+      <button class="text" id="settings"><span data-icon="settings"></span>翻译设置</button>
+    </div>
+  </header>
+  <main class="container">
+    <div class="bar title">
+      <h1>API 用量统计</h1>
+      <div class="segment" id="period">
+        <label><input type="radio" name="period" value="today">今日</label>
+        <label><input type="radio" name="period" value="week" checked>近 7 天</label>
+        <label><input type="radio" name="period" value="month">本月</label>
+        <label><input type="radio" name="period" value="all">全部</label>
+      </div>
+    </div>
+    <p role="alert" class="error" id="error" hidden></p>
+    <div id="report" hidden>
+      <section class="summary" aria-live="polite">
+        <div class="paper accent">
+          <h2>Token 总量</h2>
+          <strong id="total"></strong>
+          <p id="split"></p>
+        </div>
+        <div class="paper">
+          <h2>预估费用</h2>
+          <strong id="cost"></strong>
+          <p id="costNote"></p>
+        </div>
+        <div class="paper">
+          <h2>API 调用次数</h2>
+          <strong id="calls"></strong>
+          <p id="callNote"></p>
+        </div>
+      </section>
+      <section class="paper trend" id="trend">
+        <div class="bar">
+          <h2>每日 Token 用量</h2>
+          <div class="legend flex"><span>输入</span><span>输出</span></div>
+        </div>
+        <div id="bars"></div>
+      </section>
+      <section class="paper breakdown">
+        <div class="bar">
+          <h2>按翻译源和模型统计</h2>
+          <span id="count"></span>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr>
+              <th>翻译源 / 模型</th><th>调用</th><th>输入</th><th>其中缓存</th>
+              <th>输出</th><th>总 Token</th><th>预估费用</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div id="empty" hidden>
+          <span data-icon="chart"></span>
+          <strong>这段时间还没有 API 调用</strong>
+          <p>使用在线翻译或大模型后，这里会显示用量明细。</p>
+        </div>
+      </section>
+    </div>
+    <footer>
+      <div>
+        <p>按本机日期汇总划词、手动翻译和测试调用。Chrome 本地翻译不计入。</p>
+        <p>缺少 Token 数据时按文本估算。缓存计入输入，费用按调用时的单价分币种统计，以服务商账单为准。</p>
+      </div>
+      <button id="clear" class="text">清空全部统计</button>
+    </footer>
+  </main>
+</body>
+</html>
