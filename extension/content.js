@@ -10,8 +10,11 @@
     button:hover,button[aria-pressed=true],select:hover { background:#e2f5ef; color:#027d68 }
     button:focus-visible,select:focus-visible { outline:2px solid #139c84; outline-offset:1px }
     .brand,.trigger { border-radius:6px; width:23px; height:23px; color:white; background:linear-gradient(135deg,#16b9a0,#047565) }
-    .trigger { border-radius:11px; width:34px; height:34px; border:1.5px solid #fff; box-shadow:0 2px 5px #053f3721,0 5px 14px #19504630 }
-    .trigger:hover { background:#077d6b; color:#fff; transform:scale(1.06) }
+    .trigger { display:flex; position:relative; min-width:0; width:12px; height:12px; border-radius:3.5px;
+      box-shadow:0 0 0 1px #fff,0 1px 5px #123c3040 }
+    .trigger svg { stroke-width:2.2 }
+    .trigger::after { content:""; position:absolute; inset:-6px }
+    .trigger:hover { background:#077d6b; color:#fff; transform:scale(1.1) }
     .panel { width:min(344px,calc(100vw - 20px)); max-height:calc(100vh - 20px); overflow:auto; padding:11px 14px 9px;
       background:#fff; color:#19332d; border:1px solid #dfe9e5; border-radius:16px; box-shadow:0 6px 30px #123c3021, 0 2px 5px #123c300a }
     header,footer { display:flex; align-items:center; gap:3px; user-select:none }
@@ -33,12 +36,18 @@
   `;
 
   let host, root, observer, anchor, pinned = false;
-  let timer, generation = 0;
+  let gesture, timer, frame, generation = 0;
   const inside = e => host && e.composedPath().includes(host);
 
   function close() {
+    gesture = null;
+    unmount();
+  }
+
+  function unmount() {
     generation++;
     clearTimeout(timer);
+    cancelAnimationFrame(frame);
     observer?.disconnect();
     host?.remove();
     host = root = anchor = null;
@@ -86,6 +95,8 @@
   }
 
   function showPanel(text, prefs) {
+    gesture = null;
+    cancelAnimationFrame(frame);
     const panel = document.createElement('div');
     panel.className = 'panel';
     panel.setAttribute('role', 'dialog');
@@ -158,57 +169,133 @@
     run();
   }
 
-  async function selection(point) {
-    const selected = window.getSelection();
-    if (!selected?.rangeCount || selected.isCollapsed || !chrome.runtime?.id) return;
-    const editable = node => {
-      const element = node?.nodeType === 1 ? node : node?.parentElement;
-      return element?.isContentEditable || element?.closest('input,textarea,select,[role="textbox"]');
-    };
-    if ([selected.anchorNode, selected.focusNode, document.activeElement].some(editable)) return;
-    const text = selected.toString().trim();
-    if (!text) return;
-    const range = selected.getRangeAt(0);
-    const rect = range.getBoundingClientRect();
-    if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) return;
-    if (point && (point.x < rect.left - 40 || point.x > rect.right + 40 ||
-      point.y < rect.top - 40 || point.y > rect.bottom + 40)) return;
+  function editable(node) {
+    const element = node?.nodeType === 1 ? node : node?.parentElement;
+    return element?.isContentEditable || element?.closest('input,textarea,select,[role="textbox"]');
+  }
 
-    const id = generation;
-    let prefs;
-    try { prefs = await send({ type: 'prefs' }); } catch { return; }
-    if (!prefs.enabled || generation !== id || window.getSelection()?.toString().trim() !== text) return;
-    const rects = range.getClientRects();
-    const line = point ? Array.from(rects).find(r => point.y >= r.top && point.y <= r.bottom) : rects[rects.length - 1];
-    anchor = { x: point?.x ?? (line || rect).right, top: (line || rect).top, bottom: (line || rect).bottom };
+  function selectedText() {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return '';
+    if ([selection.anchorNode, selection.focusNode, document.activeElement].some(editable)) return '';
+    return selection.toString().trim();
+  }
+
+  // The release point can be far beyond the last glyph. Follow the selected
+  // text's focus end, including reverse drags and selections across lines.
+  function selectionAnchor() {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed) return null;
+    const range = selection.getRangeAt(0);
+    const backward = selection.focusNode === range.startContainer && selection.focusOffset === range.startOffset;
+    const visible = rect => rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight &&
+      rect.right >= 0 && rect.left <= innerWidth;
+    const end = range.cloneRange();
+    end.collapse(backward);
+    let line = end.getBoundingClientRect();
+    if (!visible(line)) {
+      // Element boundaries can have no caret rectangle. Use the nearest visible line.
+      const rects = range.getClientRects();
+      for (let i = 0; i < rects.length; i++) {
+        line = rects[backward ? i : rects.length - 1 - i];
+        if (line.width && visible(line)) break;
+      }
+      if (!visible(line)) return null;
+    }
+    return { x: backward ? line.left : line.right, top: line.top, bottom: line.bottom };
+  }
+
+  function displaySelection(text, prefs) {
+    if (selectedText() !== text) return;
+    anchor = selectionAnchor();
+    if (!anchor) return;
     if (prefs.mode === 'auto') return showPanel(text, prefs);
-    const trigger = button('mark', '翻译选中文字 · ' + prefs.provider, () => showPanel(text, prefs), 26);
+    gesture.text = text;
+    const trigger = button('mark', '翻译选中文字 · ' + prefs.provider, () => showPanel(text, prefs), 12);
     trigger.className = 'trigger';
     trigger.addEventListener('mousedown', e => e.preventDefault());
     mount(trigger);
   }
 
-  document.addEventListener('pointerdown', event => {
+  function checkSelection(delay) {
+    clearTimeout(timer);
+    const id = ++generation;
+    const job = gesture;
+    timer = setTimeout(async () => {
+      const text = selectedText();
+      if (!text || !chrome.runtime?.id) return;
+      let prefs;
+      try {
+        job.prefs ??= send({ type: 'prefs' });
+        prefs = await job.prefs;
+      } catch { return; }
+      if (generation !== id || !prefs.enabled) return;
+      if (prefs.mode === 'auto') {
+        // Keep the original debounce for paid requests. Late page-driven
+        // selection changes may show a button, but cannot start a request.
+        if (job.late) return;
+        timer = setTimeout(() => displaySelection(text, prefs), Math.max(0, job.autoAt - performance.now()));
+      } else {
+        displaySelection(text, prefs);
+      }
+    }, delay);
+  }
+
+  function startSelection(keyboard) {
+    close();
+    const now = performance.now();
+    gesture = { autoAt: now + (keyboard ? 240 : 130), expires: now + 650 };
+    checkSelection(keyboard ? 70 : 24);
+  }
+
+  function reposition() {
+    if (!host) return;
+    if (gesture) {
+      anchor = selectionAnchor();
+      if (!anchor) return close();
+    }
+    position();
+  }
+
+  // Capture before page handlers stop propagation. The second release event
+  // replaces the pending check, so a normal mouse gesture is handled once.
+  window.addEventListener('pointerdown', event => {
     if (event.isTrusted && !pinned && !inside(event)) close();
   }, true);
-  document.addEventListener('pointerup', event => {
+  function release(event) {
     if (!event.isTrusted || event.button !== 0 || pinned || inside(event)) return;
-    close();
-    timer = setTimeout(() => selection({ x: event.clientX, y: event.clientY }), 130);
-  }, true);
-  document.addEventListener('keydown', event => {
+    if (editable(event.composedPath()[0])) return;
+    startSelection(false);
+  }
+  window.addEventListener('pointerup', release, true);
+  window.addEventListener('mouseup', release, true);
+
+  document.addEventListener('selectionchange', () => {
+    if (!gesture) return;
+    const now = performance.now();
+    if (host) {
+      if (selectedText() === gesture.text) return reposition();
+      // Some readers adjust the range a second time after mouseup.
+      if (now > gesture.expires) return close();
+      unmount();
+    }
+    if (now > gesture.expires) return;
+    gesture.late = now > gesture.autoAt;
+    checkSelection(24);
+  });
+  window.addEventListener('keydown', event => {
     if (event.key === 'Escape') close();
   }, true);
-  document.addEventListener('keyup', event => {
+  window.addEventListener('keyup', event => {
     if (!event.isTrusted || pinned || inside(event)) return;
-    if (event.shiftKey && /^(Arrow|Home|End|Page)/.test(event.key)) {
-      close();
-      timer = setTimeout(() => selection(null), 240);
-    }
+    if (event.shiftKey && /^(Arrow|Home|End|Page)/.test(event.key)) startSelection(true);
   }, true);
-  window.addEventListener('resize', position);
+  window.addEventListener('resize', reposition);
   window.addEventListener('scroll', event => {
-    if (!pinned && !inside(event)) close();
+    if (!host || pinned || inside(event)) return;
+    if (!gesture) return close();
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(reposition);
   }, true);
   window.addEventListener('pagehide', close);
 })();

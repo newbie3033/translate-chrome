@@ -32,6 +32,6 @@
     "matches": ["http://*/*", "https://*/*"],
     "js": ["ui.js", "content.js"],
     "all_frames": true,
-    "run_at": "document_idle"
+    "run_at": "document_start"
   }]
 }

@@ -106,22 +106,24 @@ async function tab(url, width = 1100, height = 840) {
     const { data } = await command('Page.captureScreenshot', { captureBeyondViewport: true, clip });
     writeFileSync(join(process.env.SHOTS, 'qingyi-' + name + '.png'), Buffer.from(data, 'base64'));
   };
-  const mouse = (type, x, y) => command('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  const mouse = (type, x, y, clickCount = 1) => command('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount });
   const click = async (x, y) => {
     await mouse('mousePressed', x, y);
     await mouse('mouseReleased', x, y);
     await wait(200);
   };
-  const select = async (selector) => {
+  const select = async (selector, { pastEnd = 0, reverse = false, settle = 250 } = {}) => {
     const { x, y, right, height } = await evaluate('document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect().toJSON()');
     const mid = y + height / 2;
-    await mouse('mousePressed', x + 1, mid);
-    await mouse('mouseMoved', x + 6, mid);
-    await mouse('mouseMoved', right - 1, mid);
-    await mouse('mouseReleased', right - 1, mid);
-    await wait(250);
+    const start = reverse ? right - 1 : x + 1;
+    const end = reverse ? x + 1 : right - 1 + pastEnd;
+    await mouse('mousePressed', start, mid);
+    await mouse('mouseMoved', start + (reverse ? -5 : 5), mid);
+    await mouse('mouseMoved', end, mid);
+    await mouse('mouseReleased', end, mid);
+    await wait(settle);
   };
-  return { command, evaluate, shot, select, click };
+  return { command, evaluate, shot, select, click, mouse };
 }
 
 launch();
@@ -195,11 +197,62 @@ try {
     .some(node => node.name?.value === label);
   const host = 'document.querySelector("html > div[translate=no]")';
   const bounds = () => page.evaluate(host + '?.getBoundingClientRect().toJSON()');
-  await page.select('#sample');
-  await page.shot('trigger');
+  const sampleRect = await page.evaluate('document.querySelector("#sample").getBoundingClientRect().toJSON()');
+  await page.select('#sample', { pastEnd: 100, settle: 100 });
+  const beyond = await bounds();
+  assert.ok(beyond && Math.abs(beyond.x - sampleRect.right) < 3, 'Anchor to selected text past the end of a line');
+  await page.click(30, 45);
+  await page.select('#sample', { reverse: true, settle: 100 });
+  assert.ok(Math.abs((await bounds()).x - sampleRect.left) < 3, 'Backward selection follows the left edge');
+  await page.click(30, 45);
+  const wordX = sampleRect.left + 15;
+  const wordY = sampleRect.y + sampleRect.height / 2;
+  await page.mouse('mousePressed', wordX, wordY, 2);
+  await page.mouse('mouseReleased', wordX, wordY, 2);
+  await wait(100);
+  assert.equal(await page.evaluate('getSelection().toString().trim()'), 'Beyond');
+  assert.equal((await bounds())?.width, 12, 'Double click shows a compact trigger');
+  await page.click(30, 45);
+  await page.evaluate('document.body.style.height = "200vh"');
+  await page.select('#sample', { settle: 0 });
+  await page.evaluate('scrollBy(0, 4)');
+  await wait(150);
+  const scrolled = await bounds();
+  assert.ok(scrolled, 'Scrolling while a selection settles must not cancel the trigger');
+  await page.evaluate('scrollBy(0, 12)');
+  await wait(90);
+  assert.equal((await bounds())?.y, scrolled.y - 12, 'A visible trigger follows the selected line');
+  await page.evaluate('scrollTo(0, 0)');
+  await page.click(30, 45);
+
+  const delaySelection = () => page.evaluate(`document.querySelector('#sample').addEventListener('mouseup', () => {
+    const selection = getSelection();
+    const range = selection.getRangeAt(0).cloneRange();
+    selection.removeAllRanges();
+    setTimeout(() => selection.addRange(range), 180);
+  }, { once: true })`);
+  await delaySelection();
+  await page.select('#sample', { settle: 340 });
+  assert.equal((await bounds())?.width, 12, 'Pick up a delayed final selection');
+  await page.evaluate(`getSelection().setBaseAndExtent(document.querySelector('#sample').firstChild, 0,
+    document.querySelector('#sample').firstChild, 6)`);
+  await wait(100);
+  assert.ok((await bounds()).x < sampleRect.right - 100, 'Move to a corrected word boundary');
+  await page.command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape' });
+  assert.equal(await bounds(), undefined);
+  await page.click(30, 45);
+  await page.select('#editable');
+  assert.equal(await bounds(), undefined);
+  await page.select('input');
+  assert.equal(await bounds(), undefined);
+  await page.select('#other', { settle: 0 });
+  await page.select('#sample', { settle: 100 });
+  await page.shot('trigger', { x: 35, y: 46, width: 515, height: 182, scale: 1 });
   const trigger = await bounds();
-  assert.equal(trigger?.width, 34);
+  assert.equal(trigger?.width, 12);
+  assert.equal(trigger?.height, 12);
   assert.equal(requests.length, 1, 'No text should be sent before clicking');
+  // Click just outside the visible mark, inside the larger transparent hit area.
   await page.click(trigger.x + 15, trigger.y + 15);
   await page.shot('result');
   assert.equal((await bounds())?.width, 344);
@@ -216,6 +269,11 @@ try {
   assert.equal(await bounds(), undefined);
   await popup.evaluate(`document.querySelector('input[value="auto"]').click()`);
   await wait(90);
+  await page.click(30, 45);
+  await delaySelection();
+  await page.select('#sample', { settle: 340 });
+  assert.equal(requests.length, 2, 'A delayed script selection must not trigger automatic translation');
+  console.log('Trigger placement, timing, scrolling, double-click and hit area checks passed.');
   await page.select('#other');
   assert.equal(requests.length, 3);
   assert.ok(requests[2].body.messages[0].content.includes('英语'));
