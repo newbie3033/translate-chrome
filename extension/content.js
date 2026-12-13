@@ -9,12 +9,16 @@
     button { height:28px; min-width:28px; border-radius:7px; color:#617571; font-size:12px; transition:background .15s }
     button:hover,button[aria-pressed=true],select:hover { background:#e2f5ef; color:#027d68 }
     button:focus-visible,select:focus-visible { outline:2px solid #139c84; outline-offset:1px }
-    .brand,.trigger { border-radius:6px; width:23px; height:23px; color:white; background:linear-gradient(135deg,#16b9a0,#047565) }
-    .trigger { display:flex; position:relative; min-width:0; width:12px; height:12px; border-radius:3.5px;
-      box-shadow:0 0 0 1px #fff,0 1px 5px #123c3040 }
-    .trigger svg { stroke-width:2.2 }
+    .brand { border-radius:6px; width:23px; height:23px; color:white; background:linear-gradient(135deg,#16b9a0,#047565) }
+    button.trigger { display:flex; position:relative; min-width:0; width:12px; height:12px; border-radius:50%;
+      background:transparent; box-shadow:0 0 0 1px #fffffff2,0 1px 5px #175c8752; transition:box-shadow .16s }
+    .trigger::before { content:""; position:absolute; inset:0; border-radius:inherit;
+      background:radial-gradient(circle at 28% 25%,#a0fff0,transparent 38%),
+        linear-gradient(135deg,#09dfa7 12%,#00acd9 48%,#7652ff 88%);
+      animation:spin 3s linear infinite,glow 2.4s ease-in-out infinite alternate }
     .trigger::after { content:""; position:absolute; inset:-6px }
-    .trigger:hover { background:#077d6b; color:#fff; transform:scale(1.1) }
+    .trigger:hover { box-shadow:0 0 0 1px white,0 0 0 4px #12bcbd38,0 1px 7px #175c8752 }
+    @keyframes glow { from {box-shadow:0 0 3px #10d5b83d} to {box-shadow:0 0 8px 2px #5484fc75} }
     .panel { width:min(344px,calc(100vw - 20px)); max-height:calc(100vh - 20px); overflow:auto; padding:11px 14px 9px;
       background:#fff; color:#19332d; border:1px solid #dfe9e5; border-radius:16px; box-shadow:0 6px 30px #123c3021, 0 2px 5px #123c300a }
     header,footer { display:flex; align-items:center; gap:3px; user-select:none }
@@ -32,7 +36,7 @@
     .loading::before { content:""; display:inline-block; width:11px; height:11px; margin-right:8px; border:2px solid #b5e4da;
       border-top-color:#098974; border-radius:100%; vertical-align:-2px; animation:spin .85s linear infinite }
     @keyframes spin { to {transform:rotate(360deg)} }
-    @media (prefers-reduced-motion:reduce) { .loading::before {animation:none} }
+    @media (prefers-reduced-motion:reduce) { .trigger::before,.loading::before {animation:none} }
   `;
 
   let host, root, observer, anchor, pinned = false;
@@ -89,7 +93,7 @@
     node.type = 'button';
     node.title = label;
     node.setAttribute('aria-label', label);
-    node.append(icon(name, size));
+    if (name) node.append(icon(name, size));
     node.addEventListener('click', action);
     return node;
   }
@@ -211,7 +215,7 @@
     if (!anchor) return;
     if (prefs.mode === 'auto') return showPanel(text, prefs);
     gesture.text = text;
-    const trigger = button('mark', '翻译选中文字 · ' + prefs.provider, () => showPanel(text, prefs), 12);
+    const trigger = button(null, '翻译选中文字 · ' + prefs.provider, () => showPanel(text, prefs));
     trigger.className = 'trigger';
     trigger.addEventListener('mousedown', e => e.preventDefault());
     mount(trigger);

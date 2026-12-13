@@ -1,3 +1,4 @@
+/* exported Qingyi */
 // Runs in the extension pages and the content script's isolated world.
 const Qingyi = (() => {
   const paths = {
@@ -64,8 +65,8 @@ const Qingyi = (() => {
       onStatus('正在本地翻译…');
       return { ...result, text: await translator.translate(original) };
     } catch (error) {
-      if (error.name === 'NotAllowedError') throw new Error('请点击重试以允许下载 Chrome 语言包。');
-      throw new Error('Chrome 暂时无法使用此语言对，请检查语言包下载或切换翻译源。');
+      if (error.name === 'NotAllowedError') throw new Error('请点击重试以允许下载 Chrome 语言包。', { cause: error });
+      throw new Error('Chrome 暂时无法使用此语言对，请检查语言包下载或切换翻译源。', { cause: error });
     } finally {
       translator?.destroy();
     }

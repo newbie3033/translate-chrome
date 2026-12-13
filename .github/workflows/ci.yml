@@ -1,0 +1,71 @@
+name: CI and Release
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name != 'push' || !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Lint GitHub Actions
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.9
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm test
+      - name: Package extension
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: npm run package -- "$TAG"
+      - name: Test packaged extension in Chrome
+        run: |
+          unzip -q dist/*.zip -d "$RUNNER_TEMP/extension"
+          EXTENSION_DIR="$RUNNER_TEMP/extension" npm run test:browser
+      - name: Generate release notes from commits
+        if: github.ref_type == 'tag'
+        run: node scripts/notes.mjs "$GITHUB_REF_NAME" > dist/RELEASE.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qingyi-chrome
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: check
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: qingyi-chrome
+          path: dist
+      - name: Publish tested ZIP and commit notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" =~ ^v?[0-9]+(\.[0-9]+)*- ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create --verify-tag --title "轻译 $GITHUB_REF_NAME" \
+            --notes-file dist/RELEASE.md "${flags[@]}" -- "$GITHUB_REF_NAME" dist/*.zip

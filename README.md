@@ -6,7 +6,7 @@
 
 ## 安装
 
-1. 下载 [轻译压缩包](qingyi-chrome-v1.0.0.zip)，解压到一个方便长期保留的文件夹。已有源代码可直接使用 [extension](extension) 文件夹。
+1. 从 [GitHub Releases](https://github.com/newbie3033/translate-chrome/releases) 的 Assets 下载 `qingyi-chrome-v*.zip`，解压到一个方便长期保留的文件夹。首次发布前或已有源代码时，可直接使用 [extension](extension) 文件夹。
 2. 在 Chrome 地址栏打开 `chrome://extensions/`，开启右上角的「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的文件夹。
 4. 刷新之前打开的普通网页，再选中一段文字。建议在浏览器工具栏的扩展菜单中固定「轻译」。
@@ -15,7 +15,7 @@
 
 ## 使用
 
-- **划词翻译** 拖选文字或双击选词后，点击[选区旁的小图标](docs/trigger.png)才发送文字。图标为 12 × 12 像素，点击范围为 24 × 24 像素。可在[工具栏弹窗](docs/popup.png)切换到「自动翻译」。开启后，选中文字就会向当前服务发起翻译请求。
+- **划词翻译** 拖选文字或双击选词后，点击[选区旁的渐变小圆点](docs/trigger.png)才发送文字。圆点直径 12 像素，点击范围为 24 × 24 像素。开启系统的「减少动态效果」后，圆点保持静止。可在[工具栏弹窗](docs/popup.png)切换到「自动翻译」。开启后，选中文字就会向当前服务发起翻译请求。
 - **智能互译** 默认把中文译为英语，其他语言译为简体中文。中英混排和很短的词可能识别不准，可直接在悬浮窗改选目标语言，这只影响当前译文。
 - **悬浮窗** 支持复制译文、重试、打开设置和固定位置。按 Esc 关闭。固定后不会随新选区更新，取消固定即可恢复。
 - **手动翻译** 在工具栏弹窗粘贴原文，按 Ctrl + Enter 或 ⌘ + Enter。关闭划词翻译时仍可使用。
@@ -82,13 +82,34 @@ DeepSeek 按北京时间周一至周五 09:00–12:00 和 14:00–18:00 估算�
 - 如果不显示图标，请确认已启用划词、允许此扩展访问当前网站，并刷新网页。修改代码后在扩展管理页点击「重新加载」，再刷新目标网页。
 - 如果报错，请检查当前服务的网络、额度、密钥、模型名和授权状态。MyMemory 限流时可稍后重试或手动选择其他翻译源。
 
-## 开发验证
+## 开发验证和打包
 
-运行以下命令需 Node.js 22 或更新版本，无第三方 npm 依赖。
+建议使用 Node.js 24 LTS 和 npm。开发依赖只用于检查和打包，安装扩展无需 Node.js。
 
 ```sh
+npm ci --ignore-scripts
+npm run lint
 npm test
+npm run package
 npm run test:browser
 ```
 
-第一条命令运行翻译接口和加密单元测试。第二条使用独立临时浏览器配置和本机模拟服务，需要支持 `Extensions.loadUnpacked` 的新版桌面 Chrome，默认可执行文件为 `google-chrome`，也可通过环境变量 `CHROME` 指定路径。无界面测试会给临时副本预先添加本机测试地址权限，不会改动交付清单。测试覆盖拖过行尾、反向划词、双击选词、滚动跟随、延迟选区、图标点击范围、悬浮窗、快速重选、输入区域过滤、工具栏翻译、加密保存、重启后解密、密文篡改检测、用量和费用汇总、并发写入及清空统计。
+- `npm run lint` 使用 ESLint 检查扩展、脚本和测试。警告也会导致检查失败。
+- `npm test` 运行翻译接口、加密、用量统计、打包和发布说明测试。发布测试使用临时 Git 仓库。
+- `npm run package` 生成 `dist/qingyi-chrome-v1.0.0.zip`，版本取自扩展清单。可用 `npm run package -- v1.2.3` 验证指定版本的安装包。ZIP 根目录包含 `manifest.json`，只打包扩展运行文件。
+- `npm run test:browser` 需要支持 `Extensions.loadUnpacked` 的新版桌面 Chrome。默认使用 `google-chrome`，可用 `CHROME` 指定可执行文件，`EXTENSION_DIR` 可指定解压后的扩展目录。测试使用临时浏览器配置、本机模拟服务和仅在测试副本中添加的本机访问权限，覆盖划词、悬浮窗、加密存储和用量统计。
+
+## GitHub Actions 和自动发布
+
+[CI 工作流](.github/workflows/ci.yml) 在分支推送、Pull Request 和标签推送时运行。它会执行 actionlint、ESLint 和单元测试，打包并解压 ZIP 后运行 Chrome 回归测试。通过后可在对应 Actions 运行的 Artifacts 中下载 `qingyi-chrome`，保留 14 天。
+
+**推送任意标签都会触发发布。** 确认工作流已提交，并在要发布的提交上执行以下命令。首次发布可使用 `v1.0.0`。
+
+```sh
+git tag -a v1.0.0 -m "轻译 v1.0.0"
+git push origin v1.0.0
+```
+
+- 推荐使用 `v1.2.3` 或 `1.2.3`。数字版本写入 ZIP 内的 [Chrome 扩展版本字段](https://developer.chrome.com/docs/extensions/reference/manifest/version)，不会改写仓库文件。`v1.2.3-rc.1` 等预发布标签会发布为 Pre-release。非版本标签沿用源码清单版本。
+- 首次发布列出所有非合并提交的标题和短哈希，此后按提交历史中最近的可达标签计算增量。可在标签对应的提交上运行 `npm run --silent release:notes -- v1.0.0` 预览，需完整 Git 历史和标签。
+- 只有标签的全部检查通过后，发布任务才通过 [GitHub CLI](https://cli.github.com/manual/gh_release_create) 发布已测试的 ZIP，并将变更说明和安装步骤写入 Release 正文。工作流使用内置令牌，仅发布任务请求 [contents 写权限](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions)。已发布的标签不会被覆盖。

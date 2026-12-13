@@ -11,7 +11,7 @@ const profile = mkdtempSync(join(tmpdir(), 'qingyi-smoke-'));
 // Headless Chrome cannot display the optional-host approval dialog. Give the
 // test copy access to the fixture server only. The packaged manifest stays intact.
 const path = join(profile, 'fixture');
-cpSync(resolve('extension'), path, { recursive: true });
+cpSync(resolve(process.env.EXTENSION_DIR || 'extension'), path, { recursive: true });
 const manifestPath = join(path, 'manifest.json');
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 manifest.optional_host_permissions = manifest.optional_host_permissions.filter(h => h !== 'http://127.0.0.1/*');
@@ -251,6 +251,17 @@ try {
   const trigger = await bounds();
   assert.equal(trigger?.width, 12);
   assert.equal(trigger?.height, 12);
+  const dotFrame = async () => (await page.command('Page.captureScreenshot', {
+    clip: { x: Math.round(trigger.x), y: Math.round(trigger.y), width: 12, height: 12, scale: 1 },
+  })).data;
+  for (const value of ['no-preference', 'reduce']) {
+    await page.command('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] });
+    await wait(80);
+    const first = await dotFrame();
+    await wait(220);
+    assert.equal(first === await dotFrame(), value === 'reduce', 'Gradient animation follows motion preferences');
+  }
+  await page.command('Emulation.setEmulatedMedia', { features: [] });
   assert.equal(requests.length, 1, 'No text should be sent before clicking');
   // Click just outside the visible mark, inside the larger transparent hit area.
   await page.click(trigger.x + 15, trigger.y + 15);

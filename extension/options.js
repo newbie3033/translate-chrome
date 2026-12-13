@@ -20,7 +20,7 @@ $('#version').textContent = 'v' + chrome.runtime.getManifest().version;
 function updateHints() {
   $('#modeHint').textContent = $('[name=mode]:checked').value === 'auto'
     ? '松开鼠标后，选中的文字会自动发送至当前翻译源。'
-    : '选中文字后显示悬浮图标，点击图标再翻译。';
+    : '选中文字后，点击选区旁的渐变小圆点即可翻译。';
   $('#targetHint').textContent = $('#target').value === 'smart'
     ? '智能互译将中文译成英语，其他语言译成简体中文。'
     : '自动识别原文语言，翻译为所选语言。';

@@ -36,7 +36,7 @@ function count(...values) {
 
 function approximate(text) {
   // A rough fallback for compatible services without a usage object.
-  const ascii = text.match(/[\x00-\x7f]/g)?.length ?? 0;
+  const ascii = text.match(/\p{ASCII}/gu)?.length ?? 0;
   return Math.ceil(ascii / 4 + (text.length - ascii));
 }
 

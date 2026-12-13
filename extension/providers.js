@@ -123,9 +123,9 @@ async function request(url, options = {}) {
     if (!response.ok) throw new Error(serviceError(response.status));
     return await response.json();
   } catch (error) {
-    if (signal.aborted) throw new Error('翻译超时，请重试或换用响应更快的模型。');
-    if (error instanceof SyntaxError) throw new Error('返回内容不是 JSON，请检查接口地址。');
-    if (error instanceof TypeError) throw new Error('无法连接翻译源，请检查网络、接口地址或本地服务。');
+    if (signal.aborted) throw new Error('翻译超时，请重试或换用响应更快的模型。', { cause: error });
+    if (error instanceof SyntaxError) throw new Error('返回内容不是 JSON，请检查接口地址。', { cause: error });
+    if (error instanceof TypeError) throw new Error('无法连接翻译源，请检查网络、接口地址或本地服务。', { cause: error });
     throw error;
   }
 }
