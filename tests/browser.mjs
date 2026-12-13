@@ -94,13 +94,29 @@ async function tab(url, width = 1100, height = 840) {
   const command = (name, params) => send(name, params, sessionId);
   await command('Runtime.enable');
   await command('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-  await command('Page.navigate', { url });
-  await wait(260);
+  const { errorText } = await command('Page.navigate', { url });
+  if (errorText) throw new Error('Navigation failed for ' + url + ': ' + errorText);
   const evaluate = async expression => {
     const response = await command('Runtime.evaluate', { expression, userGesture: true, returnByValue: true, awaitPromise: true });
     if (response.exceptionDetails) throw new Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text);
     return response.result.value;
   };
+  const waitFor = async expression => {
+    const deadline = Date.now() + 10000;
+    do {
+      if (await evaluate('Boolean(' + expression + ')')) return;
+      await wait(50);
+    } while (Date.now() < deadline);
+    throw new Error('Timed out waiting for ' + expression + ' on ' + url);
+  };
+  // Page load can finish before the extension receives its first worker response.
+  await waitFor("location.href === " + JSON.stringify(new URL(url).href) + " && document.readyState === 'complete'");
+  if (url.endsWith('/usage.html')) {
+    await waitFor('document.querySelector("#report:not([hidden]), #error:not([hidden])")');
+    assert.equal(await evaluate('document.querySelector("#error").textContent'), '');
+  } else if (url.startsWith('chrome-extension://')) {
+    await waitFor('document.querySelector("#translate")?.onclick');
+  }
   const shot = async (name, clip) => {
     if (!process.env.SHOTS) return;
     const { data } = await command('Page.captureScreenshot', { captureBeyondViewport: true, clip });
@@ -123,7 +139,7 @@ async function tab(url, width = 1100, height = 840) {
     await mouse('mouseReleased', end, mid);
     await wait(settle);
   };
-  return { command, evaluate, shot, select, click, mouse };
+  return { command, evaluate, waitFor, shot, select, click, mouse };
 }
 
 launch();
@@ -156,7 +172,7 @@ try {
     document.querySelector('#cachedRate').value = '0.4';
     document.querySelector('#outputRate').value = '5';
     document.querySelector('#translate').click();`);
-  await wait(450);
+  await options.waitFor('!document.querySelector("#translate").disabled');
   await options.shot('custom');
   console.log('Test request:', await run('document.querySelector(".output").innerText'), 'requests:', requests.length);
   assert.equal(requests.length, 1);
@@ -166,9 +182,9 @@ try {
   assert.ok(await run('document.querySelector("#result").innerText.includes("山那边")'));
   assert.equal(await run('document.querySelector(".meter").innerText'), '140 Token · 约 ¥0.00036');
   assert.equal((await stats()).totals.calls, 1);
-  assert.equal(await report('document.querySelector("#total").textContent'), '140');
+  await dashboard.waitFor('document.querySelector("#total").textContent === "140"');
   await run("document.querySelector('#save').click()");
-  await wait(160);
+  await options.waitFor('!document.querySelector("#save").disabled');
   assert.equal(await run("(async()=> (await chrome.storage.local.get('source')).source)()"), 'custom');
   const storage = await run('chrome.storage.local.get(null)');
   const encrypted = storage.profiles.custom;
@@ -180,7 +196,7 @@ try {
   assert.equal(await run("document.querySelector('#key').value"), '');
   assert.match(await run("document.querySelector('#key').placeholder"), /已加密/);
   await run("document.querySelector('#save').click()");
-  await wait(160);
+  await options.waitFor('!document.querySelector("#save").disabled');
   const storedAgain = await run("(async()=> (await chrome.storage.local.get('profiles')).profiles.custom)()");
   assert.notEqual(storedAgain.iv, encrypted.iv);
   assert.notEqual(storedAgain.ciphertext, encrypted.ciphertext);
@@ -306,7 +322,7 @@ try {
   const manual = await tab(url + 'popup.html', 364, 600);
   await manual.evaluate(`document.querySelector('#original').value = 'Hello';
     document.querySelector('#translate').click()`);
-  await wait(300);
+  await manual.waitFor('!document.querySelector("#translate").disabled');
   assert.ok(await manual.evaluate('document.querySelector("#result").innerText.includes("山那边")'));
   assert.equal(requests.length, 6, 'Manual translation works with selection disabled');
   await manual.shot('manual');
@@ -326,7 +342,7 @@ try {
   assert.equal(await after("document.querySelector('#key').value"), '');
   assert.equal(await after("document.querySelector('#inputRate').value"), '2');
   await after("document.querySelector('#translate').click()");
-  await wait(300);
+  await restarted.waitFor('!document.querySelector("#translate").disabled');
   assert.equal(requests.length, 7);
   assert.equal(requests.at(-1).auth, 'Bearer test-only');
   await restarted.shot('encrypted');
@@ -356,7 +372,7 @@ try {
     await chrome.storage.local.set({profiles});
     document.querySelector('#translate').click();
   })()`);
-  await wait(250);
+  await restarted.waitFor('!document.querySelector("#translate").disabled');
   assert.match(await after("document.querySelector('#result').innerText"), /无法解密/);
   assert.equal(requests.length, 7, 'Altered records and mismatched endpoints cannot send requests');
   assert.equal((await getUsage()).totals.calls, 7);
